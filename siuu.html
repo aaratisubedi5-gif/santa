@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Secret Santa — Yashu_Di_Balle_Balle</title>
+  <style>
+    :root{
+      --bg1:#071722; --bg2:#0b2a3b;
+      --card:#0e2230cc; --border:#ffffff22;
+      --text:#f4f7fb; --muted:#cbd5e1;
+      --accent:#ffd166; --danger:#ffb4b4; --good:#b7f7c9;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; min-height:100vh; overflow-x:hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 800px at 10% 10%, #17384c 0%, transparent 55%),
+        radial-gradient(900px 700px at 90% 20%, #1f4a3a 0%, transparent 55%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+    }
+    header, main{ position:relative; z-index:1; }
+    header{ max-width: 980px; margin: 0 auto; padding: 32px 18px 10px; }
+    h1{ margin: 18px 0 6px; font-size: clamp(26px, 3.4vw, 40px); }
+    .sub{ margin:0; color:var(--muted); line-height:1.45; max-width: 90ch; }
+    main{ max-width: 980px; margin: 0 auto; padding: 12px 18px 40px; }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.25);
+      backdrop-filter: blur(8px);
+    }
+    .row{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top: 12px; justify-content:center; }
+    .hint{ margin-top:10px; color:var(--muted); font-size: 13px; line-height:1.5; }
+    .error{ margin-top:10px; color:var(--danger); font-weight: 950; }
+    .ok{ margin-top:10px; color:var(--good); font-weight: 950; }
+
+    input{
+      width: min(520px, 100%);
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #07141d;
+      color: var(--text);
+      outline: none;
+      font-size: 14px;
+    }
+
+    button{
+      cursor:pointer;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, #2a6f5a, #134637);
+      color: var(--text);
+      font-weight: 900;
+      letter-spacing:.2px;
+    }
+    button:hover{ filter: brightness(1.08); }
+    button:disabled{ opacity:.5; cursor:not-allowed; }
+    .btn-secondary{ background: linear-gradient(180deg, #132f41, #0b1f2a); font-weight: 800; }
+    .btn-danger{ background: linear-gradient(180deg,#5a2630,#2b1015); font-weight: 900; }
+
+    .pill{
+      display:inline-block; font-size: 12px; color:#12202a;
+      background: var(--accent); padding: 4px 10px; border-radius: 999px;
+      font-weight: 950; margin-left: 8px;
+    }
+
+    /* Twinkling lights */
+    .lights{ position:absolute; top: 6px; left:0; right:0; display:flex; justify-content:center; pointer-events:none; padding: 0 10px; }
+    .wire{ width: min(980px, 100%); height: 40px; position:relative; }
+    .wire:before{ content:""; position:absolute; left:0; right:0; top:16px; height:2px; background:#ffffff33; border-radius:999px; }
+    .bulb{
+      position:absolute; top:10px; width:12px; height:18px;
+      border-radius: 8px 8px 10px 10px;
+      box-shadow: 0 0 14px currentColor;
+      opacity: .9; animation: twinkle 1.8s infinite ease-in-out;
+      transform: translateX(-50%);
+    }
+    .bulb:after{ content:""; position:absolute; top:-6px; left:3px; width:6px; height:6px; border-radius:2px; background:#cbd5e155; }
+    @keyframes twinkle{
+      0%,100%{ transform: translateX(-50%) translateY(0); filter: brightness(.9); opacity: .75; }
+      50%{ transform: translateX(-50%) translateY(-1px); filter: brightness(1.35); opacity: 1; }
+    }
+
+    /* Snow + confetti */
+    canvas#snow{ position: fixed; inset:0; pointer-events:none; z-index:0; }
+    canvas#confetti{ position: fixed; inset:0; pointer-events:none; z-index:2; }
+
+    /* Story screens */
+    .screenTitle{ font-size: 22px; font-weight: 1000; margin: 2px 0 6px; text-align:center; }
+    .big{ font-size: 28px; font-weight: 1000; margin: 10px 0 4px; letter-spacing: .2px; text-align:center; }
+    .center{
+      display:flex; align-items:center; justify-content:center; text-align:center;
+      min-height: 260px; padding: 10px;
+    }
+    .countdown{
+      display:flex; align-items:center; justify-content:center;
+      height: 76px;
+      border-radius: 18px;
+      border: 1px solid #ffffff22;
+      background: linear-gradient(180deg, #07141d, #07141d66);
+      font-weight: 1000;
+      font-size: 34px;
+      letter-spacing: .8px;
+      margin-top: 12px;
+    }
+
+    /* Wheel */
+    .wheelStage{
+      position:relative;
+      margin: 12px auto 0;
+      width: min(360px, 90vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 1px solid #ffffff22;
+      background: #07141d66;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+      overflow:hidden;
+    }
+    #wheelCanvas{ width:100%; height:100%; display:block; }
+    .pointer{
+      position:absolute; top:-6px; left:50%; transform: translateX(-50%);
+      width:0; height:0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-bottom: 18px solid var(--accent);
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45));
+    }
+
+    /* ornaments */
+    .ornament{ position: fixed; width: 260px; height: 260px; border-radius: 50%; opacity: 0.18; z-index: 0; }
+    .orn1{ left:-90px; bottom:-120px; background: radial-gradient(circle at 30% 30%, #ff6b6b, transparent 60%); }
+    .orn2{ right:-90px; top:120px; background: radial-gradient(circle at 30% 30%, #ffd166, transparent 60%); }
+  </style>
+</head>
+
+<body>
+  <canvas id="snow"></canvas>
+  <canvas id="confetti"></canvas>
+  <div class="ornament orn1"></div>
+  <div class="ornament orn2"></div>
+
+  <header>
+    <div class="lights" aria-hidden="true"><div class="wire" id="wire"></div></div>
+    <h1>Secret Santa — YASHU_DI_BALLLE_BALLE <span class="pill">$20 Budget</span></h1>
+    <p class="sub">Secret Santa draw — spin the wheel and reveal your match.</p>
+  </header>
+
+  <main>
+    <!-- SCREEN 1: START -->
+    <section class="card screen" data-step="1">
+      <div class="screenTitle">Step 1: आफ्नो नाम लेख्नुहोस्</div>
+      <p class="hint" style="text-align:center;">Type your name (use the suggestions), then start.</p>
+
+      <div class="row">
+        <input id="who" list="namesList" placeholder="Type your name (e.g., Aarati)" autocomplete="off" />
+        <datalist id="namesList"></datalist>
+      </div>
+
+      <div class="row">
+        <button id="start">Start</button>
+        <button class="btn-secondary" id="musicToggle" type="button">Play Christmas Music</button>
+      </div>
+
+      <div class="row">
+        <button class="btn-danger" id="resetAll" type="button">Reset (host)</button>
+        <input id="pin" type="password" placeholder="Host PIN (optional)" />
+      </div>
+
+      <div id="error1" class="error"></div>
+      <div id="ok1" class="ok"></div>
+
+      <p class="hint" style="text-align:center;"></p>
+    </section>
+
+    <!-- SCREEN 2: NERVOUS -->
+    <section class="card screen" data-step="2" style="display:none;">
+      <div class="screenTitle">Step 2: Nervous Mode</div>
+      <div class="center">
+        <div>
+          <div class="big" id="readyLine">Dhuk-dhuk mode on.</div>
+          <div class="hint">You’ll hear a heartbeat (Turn on Music).</div>
+          <div class="countdown" id="hbStatus">♥ ♥ ♥</div>
+
+          <div class="row" style="margin-top:14px;">
+            <button id="toPrompt1">Go to spin prompts</button>
+            <button class="btn-secondary" id="backToStart">Back</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: PROMPT 1 -->
+    <section class="card screen" data-step="3" style="display:none;">
+      <div class="center">
+        <div>
+          <div class="big">Ready? dhuk-dhuk start bhayo? thik cha, spin gara.</div>
+          <div class="hint">Click next. No rush. (Actually, rush.)</div>
+          <div class="row">
+            <button id="toPrompt2">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: PROMPT 2 -->
+    <section class="card screen" data-step="4" style="display:none;">
+      <div class="center">
+        <div>
+          <div class="big">Sachai garne nai ho ta?</div>
+          <div class="hint">Once you go next, there’s no “maile herina” excuse.</div>
+          <div class="row">
+            <button id="toPrompt3">Yes, next</button>
+            <button class="btn-secondary" id="backToPrompt1">Back</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: PROMPT 3 -->
+    <section class="card screen" data-step="5" style="display:none;">
+      <div class="center">
+        <div>
+          <div class="big">Spin garne bela… ‘luck’ ko bhar, ‘budget’ ko dar.</div>
+          <div class="hint">Budget: $20. Heart: priceless.</div>
+          <div class="row">
+            <button id="toPrompt4">Okay… next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 6: PROMPT 4 -->
+    <section class="card screen" data-step="6" style="display:none;">
+      <div class="center">
+        <div>
+          <div class="big">Okay okay… aba tala lock kiya jaye.</div>
+          <div class="hint">Now you actually spin the wheel. Full commitment.</div>
+          <div class="row">
+            <button id="toWheel">Lock it. Spin time.</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 7: WHEEL -->
+    <section class="card screen" data-step="7" style="display:none;">
+      <div class="screenTitle">Step 3: Wheel</div>
+      <p class="hint" style="text-align:center;">The wheel will land on your assigned person.</p>
+
+      <div class="wheelStage" aria-label="Secret Santa wheel">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheelCanvas" width="800" height="800"></canvas>
+      </div>
+
+      <div class="row">
+        <button id="spinNow">Spin the wheel</button>
+        <button class="btn-secondary" id="backToPrompt4">Back</button>
+      </div>
+
+      <div id="error7" class="error"></div>
+      <div id="ok7" class="ok"></div>
+    </section>
+
+    <!-- SCREEN 8: REVEAL -->
+    <section class="card screen" data-step="8" style="display:none;">
+      <div class="screenTitle">Step 4: Reveal</div>
+
+      <div class="center">
+        <div>
+          <div class="hint">Your recipient is:</div>
+          <div class="big" id="recipient">…</div>
+
+          <p class="hint" id="blessing" style="max-width:80ch; margin: 10px auto 0;">
+            <!-- blessing text inserted by JS -->
+          </p>
+
+          <p class="hint"><strong>Budget:</strong> $20 · <strong>Reveal:</strong> Christmas Day</p>
+          <p class="hint" style="margin-top:10px;"><strong>Christmas ma भेटौँला.</strong></p>
+
+          <div class="row">
+            <button class="btn-secondary" id="again">Hide + next person</button>
+            <button id="toStart">Back to start</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ----------------------------
+    // Participants (your exact list)
+    // ----------------------------
+    const PARTICIPANTS = [
+      "Aarati","Pooja","Manish","Rejina","Sikha",
+      "Neha","Sanjana","Ajay","Deepen","Karina"
+    ];
+
+    // ----------------------------
+    // FIXED ASSIGNMENTS (your final mapping)
+    // ----------------------------
+    const FIXED_ASSIGNMENTS = {
+      "Aarati": "Neha",
+      "Pooja": "Rejina",
+      "Manish": "Ajay",
+      "Rejina": "Pooja",
+      "Sikha": "Sanjana",
+      "Neha": "Sikha",
+      "Sanjana": "Karina",
+      "Ajay": "Aarati",
+      "Deepen": "Manish",
+      "Karina": "Deepen"
+    };
+
+    // Storage (player only)
+    const KEY_PLAYER = "ss_np_story_player_v1";
+    const HOST_PIN = "2025"; // change or blank if you want
+
+    // ----------------------------
+    // Screen routing (hash-based)
+    // ----------------------------
+    function setStep(n){
+      document.querySelectorAll(".screen").forEach(s => {
+        s.style.display = (s.getAttribute("data-step") === String(n)) ? "block" : "none";
+      });
+      location.hash = `step=${n}`;
+    }
+    function getStepFromHash(){
+      const m = (location.hash || "").match(/step=(\d+)/);
+      const n = m ? parseInt(m[1], 10) : 1;
+      return (n >= 1 && n <= 8) ? n : 1;
+    }
+
+    // ----------------------------
+    // UI elements
+    // ----------------------------
+    const elWho = document.getElementById("who");
+    const elList = document.getElementById("namesList");
+    const elStart = document.getElementById("start");
+    const elMusicToggle = document.getElementById("musicToggle");
+
+    const elResetAll = document.getElementById("resetAll");
+    const elPin = document.getElementById("pin");
+
+    const err1 = document.getElementById("error1");
+    const ok1 = document.getElementById("ok1");
+
+    const elReadyLine = document.getElementById("readyLine");
+    const hbStatus = document.getElementById("hbStatus");
+
+    const elRecipient = document.getElementById("recipient");
+    const elBlessing = document.getElementById("blessing");
+
+    const err7 = document.getElementById("error7");
+    const ok7 = document.getElementById("ok7");
+
+    // Navigation buttons
+    document.getElementById("backToStart").addEventListener("click", () => { stopHeartbeat(); setStep(1); });
+    document.getElementById("toPrompt1").addEventListener("click", () => { setStep(3); });
+    document.getElementById("toPrompt2").addEventListener("click", () => { setStep(4); });
+    document.getElementById("backToPrompt1").addEventListener("click", () => { setStep(3); });
+    document.getElementById("toPrompt3").addEventListener("click", () => { setStep(5); });
+    document.getElementById("toPrompt4").addEventListener("click", () => { setStep(6); });
+    document.getElementById("toWheel").addEventListener("click", () => { setStep(7); });
+    document.getElementById("backToPrompt4").addEventListener("click", () => { setStep(6); });
+
+    document.getElementById("again").addEventListener("click", () => {
+      elRecipient.textContent = "…";
+      localStorage.removeItem(KEY_PLAYER);
+      elWho.value = "";
+      setStep(1);
+      ok1.textContent = "Next person’s turn.";
+      err1.textContent = "";
+    });
+    document.getElementById("toStart").addEventListener("click", () => setStep(1));
+
+    // ----------------------------
+    // Name validation
+    // ----------------------------
+    function normalizeName(s){ return (s || "").trim().toLowerCase(); }
+    function canonicalName(s){
+      const n = normalizeName(s);
+      return PARTICIPANTS.find(p => p.toLowerCase() === n) || null;
+    }
+
+    function setPlayer(name){
+      localStorage.setItem(KEY_PLAYER, name);
+    }
+    function getPlayer(){
+      return localStorage.getItem(KEY_PLAYER);
+    }
+
+    // ----------------------------
+    // Lights + snow + confetti
+    // ----------------------------
+    (function buildLights(){
+      const wire = document.getElementById("wire");
+      const colors = ["#ff595e", "#ffca3a", "#8ac926", "#1982c4", "#6a4c93"];
+      const count = 22;
+      for (let i=0;i<count;i++){
+        const b = document.createElement("div");
+        b.className = "bulb";
+        b.style.left = (i * (100/(count-1))) + "%";
+        b.style.color = colors[i % colors.length];
+        b.style.background = "currentColor";
+        b.style.animationDelay = (Math.random()*1.8).toFixed(2) + "s";
+        wire.appendChild(b);
+      }
+    })();
+
+    (function snow(){
+      const canvas = document.getElementById("snow");
+      const ctx = canvas.getContext("2d");
+      let w, h, flakes;
+
+      function resize(){
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        const count = Math.min(220, Math.floor((w*h)/14000));
+        flakes = Array.from({length: count}).map(() => ({
+          x: Math.random()*w,
+          y: Math.random()*h,
+          r: 0.8 + Math.random()*2.2,
+          s: 0.4 + Math.random()*1.6,
+          d: (Math.random()*0.6) - 0.3
+        }));
+      }
+      function step(){
+        ctx.clearRect(0,0,w,h);
+        ctx.globalAlpha = 0.9;
+        for (const f of flakes){
+          f.y += f.s; f.x += f.d;
+          if (f.y > h + 10){ f.y = -10; f.x = Math.random()*w; }
+          if (f.x > w + 10) f.x = -10;
+          if (f.x < -10) f.x = w + 10;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+        }
+        requestAnimationFrame(step);
+      }
+      window.addEventListener("resize", resize);
+      resize(); step();
+    })();
+
+    const conf = document.getElementById("confetti");
+    const cctx = conf.getContext("2d");
+    function resizeConf(){ conf.width = innerWidth; conf.height = innerHeight; }
+    window.addEventListener("resize", resizeConf);
+    resizeConf();
+
+    function popConfetti(){
+      const confetti = Array.from({length: 190}).map(() => ({
+        x: Math.random()*conf.width,
+        y: -20 - Math.random()*conf.height*0.3,
+        r: 2 + Math.random()*4,
+        vx: (Math.random()*2 - 1) * 1.3,
+        vy: 2 + Math.random()*4,
+        a: 1,
+        rot: Math.random()*Math.PI,
+        vr: (Math.random()*2 - 1) * 0.08
+      }));
+      let frames = 0;
+      (function step(){
+        frames++;
+        cctx.clearRect(0,0,conf.width,conf.height);
+        for (const p of confetti){
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.a *= 0.995;
+          cctx.save();
+          cctx.globalAlpha = Math.max(0, Math.min(1, p.a));
+          cctx.translate(p.x, p.y);
+          cctx.rotate(p.rot);
+          cctx.fillStyle = ["#ff595e","#ffca3a","#8ac926","#1982c4","#ffffff"][Math.floor(Math.random()*5)];
+          cctx.fillRect(-p.r, -p.r, p.r*2, p.r*2);
+          cctx.restore();
+        }
+        if (frames < 140) requestAnimationFrame(step);
+        else cctx.clearRect(0,0,conf.width,conf.height);
+      })();
+    }
+
+    // ----------------------------
+    // WebAudio: heartbeat + music + celebration
+    // ----------------------------
+    let audioCtx = null;
+    let musicOn = false;
+    let musicTimer = null;
+    let hbTimer = null;
+
+    function getAudio(){
+      if (!audioCtx){
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioCtx;
+    }
+
+    function beep(freq, duration=0.12, type="sine", gain=0.06){
+      const ctx = getAudio();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.value = 0;
+      o.connect(g); g.connect(ctx.destination);
+      const now = ctx.currentTime;
+      g.gain.setValueAtTime(0, now);
+      g.gain.linearRampToValueAtTime(gain, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      o.start(now);
+      o.stop(now + duration + 0.02);
+    }
+
+    function playHeartbeatOnce(){
+      beep(95, 0.06, "square", 0.035);
+      setTimeout(()=>beep(75, 0.09, "square", 0.04), 110);
+    }
+
+    function startHeartbeat(){
+      stopHeartbeat();
+      hbStatus.textContent = "♥  ♥  ♥";
+      hbTimer = setInterval(() => { playHeartbeatOnce(); }, 650 + Math.random()*120);
+    }
+
+    function stopHeartbeat(){
+      if (hbTimer) clearInterval(hbTimer);
+      hbTimer = null;
+    }
+
+    function playJingleStep(step){
+      const notes = [659, 784, 659, 523, 587, 659, 784, 880, 784, 659, 587, 523];
+      const n = notes[step % notes.length];
+      beep(n, 0.10, "triangle", 0.04);
+      if (step % 2 === 0) beep(n/2, 0.12, "sine", 0.02);
+    }
+
+    async function startMusic(){
+      if (musicOn) return;
+      const ctx = getAudio();
+      if (ctx.state === "suspended") await ctx.resume();
+      musicOn = true;
+      elMusicToggle.textContent = "Pause Christmas Music";
+      let step = 0;
+      musicTimer = setInterval(() => playJingleStep(step++), 220);
+    }
+
+    function stopMusic(){
+      musicOn = false;
+      elMusicToggle.textContent = "Play Christmas Music";
+      if (musicTimer) clearInterval(musicTimer);
+      musicTimer = null;
+    }
+
+    function partyPopAndClap(){
+      beep(440, 0.06, "square", 0.04);
+      setTimeout(()=>beep(660, 0.06, "square", 0.04), 70);
+      setTimeout(()=>beep(880, 0.09, "square", 0.05), 140);
+
+      const ctx = getAudio();
+      const now = ctx.currentTime;
+      const bufferSize = ctx.sampleRate * 0.7;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i=0;i<bufferSize;i++){
+        data[i] = (Math.random()*2 - 1) * (i < bufferSize*0.2 ? 1 : 0.6);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1500;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      const bursts = [0, 0.10, 0.22, 0.35, 0.50];
+      bursts.forEach((t) => {
+        gain.gain.setValueAtTime(0.0001, now + t);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.08);
+      });
+
+      noise.start(now);
+      noise.stop(now + 0.75);
+
+      setTimeout(()=>beep(988, 0.08, "triangle", 0.04), 260);
+      setTimeout(()=>beep(1047, 0.10, "triangle", 0.05), 360);
+    }
+
+    // ----------------------------
+    // Wheel (lands on fixed assigned name)
+    // ----------------------------
+    const wheelCanvas = document.getElementById("wheelCanvas");
+    const wctx = wheelCanvas.getContext("2d");
+    const wheelState = { angle: 0, spinning: false };
+
+    function drawWheel(names, angleRad){
+      const ctx = wctx;
+      const W = wheelCanvas.width, H = wheelCanvas.height;
+      const cx = W/2, cy = H/2;
+      const radius = Math.min(W,H)*0.46;
+      const n = names.length;
+      const slice = (Math.PI*2)/n;
+
+      ctx.clearRect(0,0,W,H);
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      ctx.beginPath();
+      ctx.arc(0,0,radius+18,0,Math.PI*2);
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.fill();
+
+      ctx.rotate(angleRad);
+      const palette = ["#0f5132","#1f6f8b","#7a1f2b","#4b2c7a","#b45309","#14532d"];
+      for (let i=0;i<n;i++){
+        const start = i*slice, end = start + slice;
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        ctx.arc(0,0,radius,start,end);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const label = names[i];
+        ctx.save();
+        ctx.rotate(start + slice/2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "rgba(255,255,255,0.95)";
+        ctx.font = "900 28px system-ui, Arial";
+        ctx.shadowColor = "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = 6;
+        ctx.fillText(label, radius - 18, 10);
+        ctx.restore();
+      }
+
+      ctx.rotate(-angleRad);
+      ctx.beginPath();
+      ctx.arc(0,0,70,0,Math.PI*2);
+      ctx.fillStyle = "#07141d";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = "1000 18px system-ui, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("LOCKED", 0, 6);
+
+      ctx.restore();
+    }
+
+    function angleToLandOnName(names, targetName){
+      const n = names.length;
+      const slice = (Math.PI*2)/n;
+      const i = names.indexOf(targetName);
+      const center = i*slice + slice/2;
+      return (-Math.PI/2) - center;
+    }
+    function easeOutCubic(t){ return 1 - Math.pow(1-t, 3); }
+
+    function spinWheelTo(names, targetName, durationMs=2400){
+      return new Promise((resolve) => {
+        const startAngle = wheelState.angle;
+        const baseTarget = angleToLandOnName(names, targetName);
+        const extraTurns = (Math.PI*2) * (5 + Math.floor(Math.random()*3));
+        const finalAngle = baseTarget + extraTurns;
+
+        const start = performance.now();
+        wheelState.spinning = true;
+
+        function frame(now){
+          const t = Math.min(1, (now - start) / durationMs);
+          const eased = easeOutCubic(t);
+          wheelState.angle = startAngle + (finalAngle - startAngle) * eased;
+          drawWheel(names, wheelState.angle);
+          if (t < 1) requestAnimationFrame(frame);
+          else { wheelState.spinning = false; resolve(); }
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    // ----------------------------
+    // Dashain-style ashirbad (with “Yashu”)
+    // ----------------------------
+    function buildBlessing(giver, recipient){
+      return `टिका जस्तै ashirbad:
+${giver} लाई मन शान्ति, काम/पढाइमा उन्नति, र घरमा सुख-शान्ति होस्।
+यो Secret Santa को gift ${recipient} लाई खुशी बनोस्।
+Yashu ko kripa sadhai banirahos र Christmas ko ashirbad सधैं साथ रहोस्।`;
+    }
+
+    // ----------------------------
+    // Start flow
+    // ----------------------------
+    elStart.addEventListener("click", async () => {
+      err1.textContent = ""; ok1.textContent = "";
+
+      const name = canonicalName(elWho.value);
+      if (!name){
+        err1.textContent = "Please type your name exactly as in the list (use the suggestions).";
+        return;
+      }
+
+      setPlayer(name);
+
+      const ctx = getAudio();
+      if (ctx.state === "suspended") await ctx.resume();
+
+      ok1.textContent = "Locked. Going to Nervous Mode…";
+      elReadyLine.textContent = `${name}, ready? dhuk-dhuk start bhayo?`;
+      setStep(2);
+
+      if (!musicOn) startHeartbeat();
+      else hbStatus.textContent = "🎶";
+    });
+
+    document.getElementById("toPrompt1").addEventListener("click", () => {
+      stopHeartbeat();
+      setStep(3);
+    });
+
+    elMusicToggle.addEventListener("click", async () => {
+      const ctx = getAudio();
+      if (ctx.state === "suspended") await ctx.resume();
+      if (!musicOn){ await startMusic(); hbStatus.textContent = "🎶"; stopHeartbeat(); }
+      else { stopMusic(); }
+    });
+
+    // Host reset: only clears the current player selection (mapping stays fixed)
+    elResetAll.addEventListener("click", () => {
+      const pin = elPin.value.trim();
+      if (HOST_PIN && HOST_PIN.length > 0 && pin !== HOST_PIN){
+        err1.textContent = "Incorrect host PIN. Reset blocked.";
+        ok1.textContent = "";
+        return;
+      }
+      localStorage.removeItem(KEY_PLAYER);
+      elWho.value = "";
+      elPin.value = "";
+      stopHeartbeat();
+      setStep(1);
+      ok1.textContent = "Reset complete.";
+      err1.textContent = "";
+      wheelState.angle = Math.random() * Math.PI*2;
+      drawWheel(PARTICIPANTS, wheelState.angle);
+    });
+
+    // Spin and reveal (FIXED)
+    document.getElementById("spinNow").addEventListener("click", async () => {
+      err7.textContent = ""; ok7.textContent = "";
+      if (wheelState.spinning) return;
+
+      const giver = getPlayer();
+      if (!giver){
+        err7.textContent = "No player selected. Go back to start.";
+        return;
+      }
+
+      const recipient = FIXED_ASSIGNMENTS[giver];
+      if (!recipient){
+        err7.textContent = "No assignment found for this name. Check FIXED_ASSIGNMENTS spelling.";
+        return;
+      }
+
+      const ctx = getAudio();
+      if (ctx.state === "suspended") await ctx.resume();
+
+      ok7.textContent = "Spinning…";
+      await spinWheelTo(PARTICIPANTS, recipient);
+
+      setStep(8);
+      elRecipient.textContent = recipient;
+      elBlessing.textContent = buildBlessing(giver, recipient);
+      popConfetti();
+      partyPopAndClap();
+    });
+
+    // ----------------------------
+    // Init
+    // ----------------------------
+    (function init(){
+      elList.innerHTML = PARTICIPANTS.map(n => `<option value="${n}"></option>`).join("");
+      wheelState.angle = Math.random() * Math.PI*2;
+      drawWheel(PARTICIPANTS, wheelState.angle);
+      setStep(getStepFromHash());
+    })();
+  </script>
+</body>
+</html>
